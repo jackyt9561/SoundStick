@@ -6,7 +6,7 @@ import ProgressScreen from "@/components/progress-screen";
 import ResultScreen from "@/components/result-screen";
 import SearchScreen from "@/components/search-screen";
 import TrimSheet from "@/components/trim-sheet";
-import { ApiError, generateAI, generateFromClip, searchClips } from "@/lib/api";
+import { ApiError, apiUrl, generateAI, generateFromClip, searchClips } from "@/lib/api";
 import type {
   Candidate,
   CropMode,
@@ -56,6 +56,19 @@ export default function SoundStickApp() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [screen]);
+
+  useEffect(() => {
+    // Wake a sleeping free-tier API before the user finishes choosing a mode.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45_000);
+    fetch(apiUrl("/api/health"), { cache: "no-store", signal: controller.signal })
+      .catch(() => undefined)
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!job || job.status !== "completed") return;

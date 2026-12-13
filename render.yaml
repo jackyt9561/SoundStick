@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: soundstick-jackyt9561-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: MOCK_AI
+        value: "true"
+      - key: SEARCH_MODE
+        value: mock
+      - key: CORS_ORIGINS
+        value: https://jackyt9561.github.io,http://localhost:3000,http://127.0.0.1:3000
+      - key: TRUST_PROXY
+        value: "true"
+      - key: CAPTION_FONT
+        value: /app/assets/fonts/NotoSansTC-Bold.otf
+      - key: TARGET_SIZE_KB
+        value: "480"
+      - key: MEDIA_TTL_HOURS
+        value: "24"
+

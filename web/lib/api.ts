@@ -36,7 +36,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       cache: "no-store",
     });
   } catch {
-    throw new ApiError("連不上伺服器，請確認 API 已啟動，或稍後再試。");
+    throw new ApiError(
+      "連不上伺服器。若使用免費雲端後端，它可能正在喚醒，請等 30–60 秒再試。",
+    );
   }
   if (!response.ok) {
     let message = `請求失敗（${response.status}）`;
@@ -99,4 +101,3 @@ export function downloadHref(resultUrl: string): string {
 }
 
 export type { Candidate };
-

@@ -13,6 +13,7 @@ import {
   Sparkles,
   Youtube,
 } from "lucide-react";
+import { apiUrl } from "@/lib/api";
 import type { Candidate } from "@/lib/types";
 
 interface SearchScreenProps {
@@ -272,7 +273,7 @@ function CandidateCard({
       {!imageFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={candidate.thumbnail_url}
+          src={apiUrl(candidate.thumbnail_url)}
           alt=""
           loading="lazy"
           onError={() => setImageFailed(true)}

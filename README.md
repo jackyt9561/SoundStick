@@ -2,6 +2,9 @@
 
 **一句話，變成一張會說話的 WhatsApp 貼圖。**
 
+[![Deploy static app](https://github.com/jackyt9561/SoundStick/actions/workflows/pages.yml/badge.svg)](https://github.com/jackyt9561/SoundStick/actions/workflows/pages.yml)
+[![Deploy API to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/jackyt9561/SoundStick)
+
 SoundStick is a mobile-first web app that turns one sentence into a WhatsApp-ready audio sticker (`.mp4`, 512×512, H.264 + AAC, ≤480 KB). It offers two complete workflows:
 
 1. **AI 直接生成** — plan a concept, generate a 1:1 sticker illustration, synthesize a voice line + SFX, animate it, and package it.
@@ -43,6 +46,23 @@ npm run dev
 ```
 
 The default configuration is **zero-key demo mode**: `MOCK_AI=true`, `SEARCH_MODE=mock`. Everything — mock illustration, synthetic voice, SFX, FFmpeg animation, clip trimming, size guard, and WhatsApp packaging — is real and runs locally.
+
+---
+
+## Public hosting: GitHub Pages + Render
+
+**GitHub Pages can only host static files.** It cannot run FastAPI, FFmpeg, yt-dlp, or the job queue. The repository therefore splits the public deployment:
+
+- **GitHub Pages** hosts the static Next.js export at `https://jackyt9561.github.io/SoundStick/`.
+- **Render** hosts the containerized media API at `https://soundstick-jackyt9561-api.onrender.com`.
+
+The API is a one-click Blueprint from this repository:
+
+[![Deploy API to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/jackyt9561/SoundStick)
+
+After the API is live, the Pages workflow builds the UI with the API URL baked in. Full instructions, including how to change the API URL if Render assigns a different one, are in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+> The GitHub Pages URL shows the app UI immediately after deployment, but AI generation only works once the Render API is running. Render's free instance sleeps after inactivity, so the first request can take 30–60 seconds while it wakes.
 
 ---
 
@@ -136,6 +156,10 @@ SoundStick/
 │  ├─ lib/                       typed API client, job polling hook
 │  └─ public/                    icons + Space Grotesk font
 ├─ scripts/                      setup, dev, build, test, smoke
+├─ .github/workflows/pages.yml   static UI → GitHub Pages
+├─ Dockerfile                    FastAPI + FFmpeg API container
+├─ render.yaml                   Render Blueprint (free tier)
+├─ DEPLOYMENT.md                 public hosting walkthrough
 ├─ .env.example
 └─ README.md
 ```

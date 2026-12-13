@@ -15,6 +15,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { apiUrl } from "@/lib/api";
 import type { Candidate, CropMode } from "@/lib/types";
 
 interface TrimSheetProps {
@@ -224,8 +225,8 @@ export default function TrimSheet({ candidate, open, busy, onClose, onSubmit }: 
           <div className="relative aspect-square overflow-hidden rounded-[22px] border border-white/10 bg-black">
             <video
               ref={videoRef}
-              src={candidate.preview_url}
-              poster={candidate.thumbnail_url}
+              src={apiUrl(candidate.preview_url)}
+              poster={apiUrl(candidate.thumbnail_url)}
               playsInline
               preload="metadata"
               muted={muted}
