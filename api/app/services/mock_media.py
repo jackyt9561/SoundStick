@@ -48,6 +48,7 @@ MOCK_CLIPS: dict[str, dict[str, object]] = {
 }
 
 _locks: dict[str, asyncio.Lock] = {}
+_render_semaphore: asyncio.Semaphore | None = None
 
 
 def _lock_for(key: str) -> asyncio.Lock:
@@ -61,6 +62,13 @@ def _lock_for_thumb(key: str) -> asyncio.Lock:
     if lock_key not in _locks:
         _locks[lock_key] = asyncio.Lock()
     return _locks[lock_key]
+
+
+def _render_gate() -> asyncio.Semaphore:
+    global _render_semaphore
+    if _render_semaphore is None:
+        _render_semaphore = asyncio.Semaphore(1)
+    return _render_semaphore
 
 
 def _make_bed(path: Path, duration: float, accent_note: int) -> Path:
@@ -87,12 +95,13 @@ async def ensure_mock_thumbnail(key: str) -> Path:
     async with _lock_for_thumb(key):
         if thumb.exists() and thumb.stat().st_size > 1000:
             return thumb
-        if not image_path.exists():
-            render_mock_illustration(str(MOCK_CLIPS[key]["prompt"]), image_path)
-        from PIL import Image, ImageOps
+        async with _render_gate():
+            if not image_path.exists():
+                render_mock_illustration(str(MOCK_CLIPS[key]["prompt"]), image_path)
+            from PIL import Image, ImageOps
 
-        with Image.open(image_path) as img:
-            ImageOps.fit(img.convert("RGB"), (512, 512)).save(thumb, "JPEG", quality=86)
+            with Image.open(image_path) as img:
+                ImageOps.fit(img.convert("RGB"), (512, 512)).save(thumb, "JPEG", quality=86)
     return thumb
 
 
@@ -108,70 +117,71 @@ async def ensure_mock_clip(key: str) -> tuple[Path, Path]:
     async with _lock_for(key):
         if video.exists() and thumb.exists() and video.stat().st_size > 1000:
             return video, thumb
-        image_path = cache / f"{key}.png"
-        if not image_path.exists():
-            render_mock_illustration(str(spec["prompt"]), image_path)
-        caption_path = render_caption_png(str(spec["subtitle"]), cache / f"{key}-caption.png", accent=str(spec["accent"]))
-        audio_path = _make_bed(cache / f"{key}.wav", 10.0, list(MOCK_CLIPS).index(key) * 23)
-        frames = 10 * 24
-        filter_complex = (
-            "[0:v]scale=1024:1024:force_original_aspect_ratio=increase,crop=1024:1024,"
-            f"zoompan=z='1.02+0.035*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-            f"d={frames}:s=512x512:fps=24[base];"
-            "[2:v]format=rgba,fps=24,scale=512:512,trim=duration=10,setpts=PTS-STARTPTS[cap];"
-            "[base][cap]overlay=0:0:format=auto:shortest=1[v]"
-        )
-        args = [
-            ffmpeg_bin(),
-            "-y",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-i",
-            str(image_path),
-            "-i",
-            str(audio_path),
-            "-loop",
-            "1",
-            "-framerate",
-            "24",
-            "-i",
-            str(caption_path),
-            "-filter_complex",
-            filter_complex,
-            "-map",
-            "[v]",
-            "-map",
-            "1:a:0",
-            "-t",
-            "10",
-            "-c:v",
-            "libx264",
-            "-profile:v",
-            "baseline",
-            "-pix_fmt",
-            "yuv420p",
-            "-crf",
-            "24",
-            "-preset",
-            "veryfast",
-            "-r",
-            "24",
-            "-c:a",
-            "aac",
-            "-ar",
-            "44100",
-            "-ac",
-            "2",
-            "-b:a",
-            "96k",
-            "-movflags",
-            "+faststart",
-            str(video),
-        ]
-        code, _, stderr = await _run(args, settings.ffmpeg_timeout)
-        if code != 0:
-            raise RuntimeError(f"Demo clip generation failed: {stderr[-500:]}")
+        async with _render_gate():
+            image_path = cache / f"{key}.png"
+            if not image_path.exists():
+                render_mock_illustration(str(spec["prompt"]), image_path)
+            caption_path = render_caption_png(str(spec["subtitle"]), cache / f"{key}-caption.png", accent=str(spec["accent"]))
+            audio_path = _make_bed(cache / f"{key}.wav", 10.0, list(MOCK_CLIPS).index(key) * 23)
+            frames = 10 * 24
+            filter_complex = (
+                "[0:v]scale=1024:1024:force_original_aspect_ratio=increase,crop=1024:1024,"
+                f"zoompan=z='1.02+0.035*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+                f"d={frames}:s=512x512:fps=24[base];"
+                "[2:v]format=rgba,fps=24,scale=512:512,trim=duration=10,setpts=PTS-STARTPTS[cap];"
+                "[base][cap]overlay=0:0:format=auto:shortest=1[v]"
+            )
+            args = [
+                ffmpeg_bin(),
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(image_path),
+                "-i",
+                str(audio_path),
+                "-loop",
+                "1",
+                "-framerate",
+                "24",
+                "-i",
+                str(caption_path),
+                "-filter_complex",
+                filter_complex,
+                "-map",
+                "[v]",
+                "-map",
+                "1:a:0",
+                "-t",
+                "10",
+                "-c:v",
+                "libx264",
+                "-profile:v",
+                "baseline",
+                "-pix_fmt",
+                "yuv420p",
+                "-crf",
+                "24",
+                "-preset",
+                "veryfast",
+                "-r",
+                "24",
+                "-c:a",
+                "aac",
+                "-ar",
+                "44100",
+                "-ac",
+                "2",
+                "-b:a",
+                "96k",
+                "-movflags",
+                "+faststart",
+                str(video),
+            ]
+            code, _, stderr = await _run(args, settings.ffmpeg_timeout)
+            if code != 0:
+                raise RuntimeError(f"Demo clip generation failed: {stderr[-500:]}")
         return video, thumb
 
 
@@ -202,14 +212,12 @@ def ordered_mock_keys(prompt: str) -> list[str]:
     return priority
 
 
-async def warm_mock_library() -> None:
-    semaphore = asyncio.Semaphore(2)
-
-    async def warm(key: str) -> None:
-        async with semaphore:
-            try:
+async def warm_mock_library(include_clips: bool = False) -> None:
+    for key in MOCK_CLIPS:
+        try:
+            if include_clips:
+                await ensure_mock_clip(key)
+            else:
                 await ensure_mock_thumbnail(key)
-            except Exception:
-                pass
-
-    await asyncio.gather(*(warm(key) for key in MOCK_CLIPS))
+        except Exception:
+            pass

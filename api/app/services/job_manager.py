@@ -47,7 +47,7 @@ class JobManager:
 
     def __init__(self, store: JobStore) -> None:
         self.store = store
-        self.semaphore = asyncio.Semaphore(2)
+        self.semaphore = asyncio.Semaphore(max(1, settings.max_concurrent_jobs))
         self.tasks: set[asyncio.Task] = set()
 
     def schedule_ai(self, job_id: str, request: GenerateAIRequest) -> None:

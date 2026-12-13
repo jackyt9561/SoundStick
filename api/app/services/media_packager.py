@@ -277,6 +277,8 @@ def _encode_args(fps: int, crf: int, audio_bitrate: str, audio_channels: int) ->
         str(crf),
         "-preset",
         "veryfast",
+        "-threads",
+        "2",
         "-r",
         str(fps),
         "-c:a",

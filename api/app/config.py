@@ -78,6 +78,7 @@ class Settings:
     jobs_db: Path = field(default_factory=lambda: Path(os.getenv("JOBS_DB", str(API_DIR / "data" / "jobs.db"))).resolve())
 
     target_size_kb: int = field(default_factory=lambda: _int("TARGET_SIZE_KB", 480))
+    max_concurrent_jobs: int = field(default_factory=lambda: _int("MAX_CONCURRENT_JOBS", 1))
     max_download_mb: int = field(default_factory=lambda: _int("MAX_DOWNLOAD_MB", 30))
     ytdlp_timeout: int = field(default_factory=lambda: _int("YTDLP_TIMEOUT", 60))
     ytdlp_cookies_file: str = field(default_factory=lambda: os.getenv("YTDLP_COOKIES_FILE", "").strip())
@@ -100,7 +101,8 @@ class Settings:
     cors_origins: tuple[str, ...] = field(
         default_factory=lambda: _csv(
             "CORS_ORIGINS",
-            "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001",
+            "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001,"
+            "https://jackyt9561.github.io",
         )
     )
 

@@ -21,18 +21,22 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY api/app ./app
 COPY api/assets ./assets
 
-RUN mkdir -p /app/data \
-    && useradd --create-home --shell /bin/sh appuser \
-    && chown -R appuser:appuser /app
-
-USER appuser
-
 ENV DATA_DIR=/app/data \
     MEDIA_DIR=/app/data/media \
     TEMP_DIR=/app/data/tmp \
     CACHE_DIR=/app/data/cache \
     JOBS_DB=/app/data/jobs.db \
-    CAPTION_FONT=/app/assets/fonts/NotoSansTC-Bold.otf
+    CAPTION_FONT=/app/assets/fonts/NotoSansTC-Bold.otf \
+    MAX_CONCURRENT_JOBS=1
+
+# Bake the six zero-key demo clips into the image so the first user visit does
+# not trigger six concurrent Pillow/FFmpeg renders on a 512 MB free instance.
+RUN mkdir -p /app/data \
+    && python -c "import asyncio; from app.services.mock_media import warm_mock_library; asyncio.run(warm_mock_library(include_clips=True))" \
+    && useradd --create-home --shell /bin/sh appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
 
 EXPOSE 8000
 

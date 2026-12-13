@@ -100,8 +100,10 @@ def render_mock_illustration(prompt: str, output_path: str | Path) -> Path:
     expression, prop = EXPRESSIONS[theme.key]
     rng = random.Random(theme.key + prompt[:30])
 
-    scale = 2
-    size = 1024 * scale
+    # 1.5x supersampling keeps edges clean at 512px without the 200MB+ peak
+    # footprint of a 2048px canvas on a 512MB free-tier container.
+    scale = 1.5
+    size = int(1024 * scale)
     canvas = _vertical_gradient(size, bg_a, bg_b)
     draw = ImageDraw.Draw(canvas, "RGBA")
 
